@@ -1,0 +1,112 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+name: 'AUTOMATION_DEALERSHIP'
+
+resources:
+  pipelines:
+    - pipeline: COMMON
+      source: Bsi.Dealership.Common
+      trigger: true
+    - pipeline: PRODUCT
+      source: Bsi.Dealership.Product
+      trigger: true
+    - pipeline: CRM
+      source: Bsi.Dealership.Crm
+      trigger: true
+
+trigger: none
+
+pool:
+  # vmImage: 'windows-latest'  
+  name: QA Automation
+  demands:
+    - agent.name -equals QA1-MacOS
+
+################################### SET SCHEDULE RUNNING REGRESSION ###################################
+
+schedules:
+- cron: "0 2 * * 1-5"
+  displayName: Daily Schedules Automation Regression NEW DNET
+  branches:
+    include:
+    - dev-release
+  always: true
+
+stages:
+
+################################### TEST SUITES NEW DNET ###################################
+
+  - stage: Regression
+    displayName: 'Regression Test NEW DNET'
+    jobs:
+    - job: RunningTestRegression
+      displayName: 'Regression Test NEW DNET'
+      steps:
+          - task: katalonTask@1
+            inputs:
+              version: '10.1.1'
+              executeArgs: '-retry=0 -testSuiteCollectionPath="Test Suites/A-SYSTEM CONFIGURATION REGRESSION PACK" -browserType="$(browser)" -apiKey=$(apikey) --config -proxy.auth.option=NO_PROXY -proxy.system.option=NO_PROXY -proxy.system.applyToDesiredCapabilities=true -webui.autoUpdateDrivers=true'
+            displayName: 'Regression System Configuration'
+            continueOnError: true
+          - task: PublishTestResults@2
+            displayName: 'Result Regression System Configuration'
+            condition: always()
+            inputs:
+              testResultsFormat: 'JUnit'
+              testResultsFiles: '**/Reports/**/A-SYSTEM CONFIGURATION REGRESSION PACK/**/JUnit_Report.xml'
+              mergeTestResults: true
+              testRunTitle: 'Test Result Regression System Configuration'
+          - task: PublishPipelineArtifact@1
+            displayName: 'Generate Custom PDF'
+            condition: always()
+            inputs:
+              targetPath: '$(Pipeline.Workspace)/S/Reports/CustomPDF'
+              artifact: 'Evidence Regression System Configuration'
+              publishLocation: 'pipeline'
+
+          - task: PublishPipelineArtifact@1
+            displayName: 'Extract Report'
+            condition: always()
+            inputs:
+              targetPath: '$(Pipeline.Workspace)/S/Reports'
+              artifact: 'Artifact Regression System Configuration'
+              publishLocation: 'pipeline'
+
+  # - stage: RegressionLogin
+  #   displayName: 'Regression Test NEW DNET Login'
+  #   jobs:
+  #   - job: RunningTestSales
+  #     displayName: 'Regression Test NEW DNET Login'
+  #     steps:
+  #         - task: katalonTask@1
+  #           inputs:
+  #             version: '10.1.1'
+  #             executeArgs: '-retry=0 -testSuitePath="Test Suites/XX-Login Smoke Test" -browserType="$(browser)" -apiKey=$(apikey) --config -proxy.auth.option=NO_PROXY -proxy.system.option=NO_PROXY -proxy.system.applyToDesiredCapabilities=true -webui.autoUpdateDrivers=true'
+  #           displayName: 'Regression Test NEW DNET Login'
+  #           continueOnError: true
+  #         - task: PublishTestResults@2
+  #           displayName: 'Regression Test NEW DNET Login'
+  #           condition: always()
+  #           inputs:
+  #             testResultsFormat: 'JUnit'
+  #             testResultsFiles: '**\Reports\**\TS01_Login Smoke Test\**\JUnit_Report.xml'
+  #             mergeTestResults: true
+  #             testRunTitle: 'Test Result Login'
+  #         - task: PublishPipelineArtifact@1
+  #           displayName: 'Generate Custom PDF'
+  #           condition: always()
+  #           inputs:
+  #             targetPath: '$(Pipeline.Workspace)\S\Reports\CustomPDF'
+  #             artifact: 'Evidence NEW DNET Login'
+  #             publishLocation: 'pipeline'
+
+  #         - task: PublishPipelineArtifact@1
+  #           displayName: 'Extract Report'
+  #           condition: always()
+  #           inputs:
+  #             targetPath: '$(Pipeline.Workspace)\S\Reports'
+  #             artifact: 'Artifact NEW DNET Login'
+  #             publishLocation: 'pipeline'
